@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Paramètres - Churn Predictor</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: #0f0f23;
+            color: #fff;
+        }
+
+        .sidebar {
+            position: fixed;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 260px;
+            background: #1a1a2e;
+            padding: 24px;
+            border-right: 1px solid #2a2a3e;
+        }
+
+        .logo {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 40px;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            cursor: pointer;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            margin-bottom: 8px;
+            border-radius: 8px;
+            color: #9ca3af;
+            text-decoration: none;
+            transition: all 0.3s;
+        }
+
+        .nav-item:hover {
+            background: #2a2a3e;
+            color: #fff;
+        }
+
+        .nav-item.active {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: #fff;
+        }
+
+        .user-section {
+            position: absolute;
+            bottom: 24px;
+            left: 24px;
+            right: 24px;
+            padding: 16px;
+            background: #0f0f23;
+            border-radius: 8px;
+        }
+
+        .btn-logout {
+            margin-top: 12px;
+            width: 100%;
+            padding: 8px;
+            background: #ef4444;
+            border: none;
+            border-radius: 6px;
+            color: white;
+            cursor: pointer;
+        }
+
+        .main-content {
+            margin-left: 260px;
+            padding: 32px;
+        }
+
+        .settings-card {
+            background: #1a1a2e;
+            padding: 32px;
+            border-radius: 12px;
+            border: 1px solid #2a2a3e;
+            margin-bottom: 24px;
+        }
+
+        .card-title {
+            font-size: 20px;
+            margin-bottom: 8px;
+            color: #667eea;
+        }
+
+        .card-description {
+            color: #9ca3af;
+            margin-bottom: 24px;
+            font-size: 14px;
+        }
+
+        .status-container {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 20px;
+            background: #0f0f23;
+            border-radius: 8px;
+            margin-bottom: 16px;
+        }
+
+        .status-info {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .status-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+        }
+
+        .status-icon.connected {
+            background: linear-gradient(135deg, #10b981, #059669);
+        }
+
+        .status-icon.disconnected {
+            background: #374151;
+        }
+
+        .status-text h3 {
+            margin-bottom: 4px;
+        }
+
+        .status-text p {
+            font-size: 13px;
+            color: #9ca3af;
+        }
+
+        .btn-connect {
+            padding: 12px 32px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .btn-connect:hover {
+            transform: translateY(-2px);
+        }
+
+        .btn-disconnect {
+            padding: 12px 32px;
+            background: #ef4444;
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .info-box {
+            background: rgba(102, 126, 234, 0.1);
+            border: 1px solid #667eea;
+            padding: 16px;
+            border-radius: 8px;
+            color: #a5b4fc;
+            font-size: 14px;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #6b7280;
+        }
+    </style>
+</head>
+<body>
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+        <div class="logo" onclick="window.location.href='dashboard-global.html'">🔥 Churn Predictor</div>
+        
+        <nav>
+            <a href="dashboard-global.html" class="nav-item">
+                <span>📊</span>
+                <span>Dashboard Global</span>
+            </a>
+            <a href="clients-list.html" class="nav-item">
+                <span>👥</span>
+                <span>Clients</span>
+            </a>
+            <a href="messages.html" class="nav-item">
+                <span>💬</span>
+                <span>Messages</span>
+            </a>
+            <a href="critical-alerts.html" class="nav-item">
+                <span>🚨</span>
+                <span>Alertes Critiques</span>
+            </a>
+            <a href="settings.html" class="nav-item active">
+                <span>⚙️</span>
+                <span>Paramètres</span>
+            </a>
+        </nav>
+
+        <div class="user-section">
+            <div style="font-weight: 600; margin-bottom: 4px;" id="user-name">Chargement...</div>
+            <div style="font-size: 12px; color: #6b7280;" id="user-email"></div>
+            <button class="btn-logout" onclick="handleLogout()">Déconnexion</button>
+        </div>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <div class="main-content">
+        <h1 style="margin-bottom: 32px;">Paramètres</h1>
+
+        <!-- GMAIL OAUTH -->
+        <div class="settings-card">
+            <div class="card-title">📧 Connexion Gmail</div>
+            <div class="card-description">
+                Connectez votre compte Gmail pour envoyer des emails automatiquement à vos clients.
+            </div>
+
+            <div id="gmail-status-container">
+                <div class="loading">Vérification de la connexion...</div>
+            </div>
+
+            <div class="info-box" style="margin-top: 24px;">
+                <strong>ℹ️ À propos de la connexion Gmail</strong><br>
+                • Vos emails seront envoyés depuis votre adresse Gmail<br>
+                • Autorisation sécurisée via Google OAuth (1 clic)<br>
+                • Vous pouvez révoquer l'accès à tout moment
+            </div>
+        </div>
+    </div>
+
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    
+    <script src="../assets/js/firebase-init.js"></script>
+    <script src="../assets/js/config.js"></script>
+
+    <script>
+        let currentUser = null;
+
+        // ========================================
+        // INIT
+        // ========================================
+        firebaseAuth.onAuthStateChanged((user) => {
+            if (!user) {
+                window.location.href = 'login.html';
+                return;
+            }
+            
+            currentUser = user;
+            document.getElementById('user-name').textContent = user.displayName || 'Utilisateur';
+            document.getElementById('user-email').textContent = user.email;
+            
+            checkGmailStatus();
+        });
+
+        async function handleLogout() {
+            if (confirm('Voulez-vous vraiment vous déconnecter ?')) {
+                await firebaseAuth.signOut();
+            }
+        }
+
+        // ========================================
+        // VÉRIFIER STATUT GMAIL
+        // ========================================
+        async function checkGmailStatus() {
+            const container = document.getElementById('gmail-status-container');
+            
+            try {
+                const response = await fetch(`${API_URL}/api/gmail/status?userId=${currentUser.uid}`);
+                const data = await response.json();
+
+                if (data.connected) {
+                    container.innerHTML = `
+                        <div class="status-container">
+                            <div class="status-info">
+                                <div class="status-icon connected">✓</div>
+                                <div class="status-text">
+                                    <h3>Gmail connecté</h3>
+                                    <p>Vous pouvez envoyer des emails depuis la plateforme</p>
+                                </div>
+                            </div>
+                            <button class="btn-disconnect" onclick="disconnectGmail()">
+                                Déconnecter
+                            </button>
+                        </div>
+                    `;
+                } else {
+                    container.innerHTML = `
+                        <div class="status-container">
+                            <div class="status-info">
+                                <div class="status-icon disconnected">📧</div>
+                                <div class="status-text">
+                                    <h3>Gmail non connecté</h3>
+                                    <p>Connectez Gmail pour activer l'envoi d'emails</p>
+                                </div>
+                            </div>
+                            <button class="btn-connect" onclick="connectGmail()">
+                                Connecter Gmail
+                            </button>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                console.error('Erreur:', error);
+                container.innerHTML = `
+                    <div class="status-container">
+                        <div class="status-info">
+                            <div class="status-icon disconnected">⚠️</div>
+                            <div class="status-text">
+                                <h3>Erreur de connexion</h3>
+                                <p>Impossible de vérifier le statut</p>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        // ========================================
+        // CONNECTER GMAIL
+        // ========================================
+        function connectGmail() {
+            const width = 600;
+            const height = 700;
+            const left = (screen.width - width) / 2;
+            const top = (screen.height - height) / 2;
+
+            const popup = window.open(
+                `${API_URL}/auth/gmail?userId=${currentUser.uid}`,
+                'Gmail OAuth',
+                `width=${width},height=${height},left=${left},top=${top}`
+            );
+
+            // Écouter le message de succès
+            window.addEventListener('message', (event) => {
+                if (event.data.type === 'gmail-connected') {
+                    popup.close();
+                    checkGmailStatus();
+                    alert('✅ Gmail connecté avec succès !');
+                }
+            });
+        }
+
+        // ========================================
+        // DÉCONNECTER GMAIL
+        // ========================================
+        async function disconnectGmail() {
+            if (!confirm('Voulez-vous vraiment déconnecter Gmail ?')) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_URL}/api/gmail/disconnect`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ userId: currentUser.uid })
+                });
+
+                if (response.ok) {
+                    alert('✅ Gmail déconnecté');
+                    checkGmailStatus();
+                } else {
+                    alert('❌ Erreur lors de la déconnexion');
+                }
+            } catch (error) {
+                console.error('Erreur:', error);
+                alert('❌ Erreur réseau');
+            }
+        }
+    </script>
+</body>
+</html>

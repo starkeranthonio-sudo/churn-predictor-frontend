@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Churn Predictor - Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: #0f0f23;
+            color: #fff;
+            padding: 20px;
+        }
+
+        .container { max-width: 1400px; margin: 0 auto; }
+
+        h1 {
+            font-size: 32px;
+            margin-bottom: 10px;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 8px 16px;
+            background: #1a1a2e;
+            border-radius: 20px;
+            font-size: 14px;
+            margin-bottom: 30px;
+        }
+
+        .status.connected { background: #10b981; color: #fff; }
+
+        /* GRILLE */
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        /* CARTES */
+        .card {
+            background: #1a1a2e;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+
+        .card h2 {
+            font-size: 18px;
+            margin-bottom: 16px;
+            color: #667eea;
+        }
+
+        /* JAUGE DE SCORE */
+        .gauge-container {
+            margin: 20px 0;
+        }
+
+        .gauge {
+            width: 100%;
+            height: 60px;
+            background: #0f0f23;
+            border-radius: 30px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .gauge-fill {
+            height: 100%;
+            transition: width 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding-right: 20px;
+            font-weight: bold;
+            font-size: 24px;
+        }
+
+        .gauge-fill.low { background: linear-gradient(90deg, #10b981, #059669); }
+        .gauge-fill.medium { background: linear-gradient(90deg, #f59e0b, #d97706); }
+        .gauge-fill.high { background: linear-gradient(90deg, #f97316, #ea580c); }
+        .gauge-fill.critical { 
+            background: linear-gradient(90deg, #ef4444, #dc2626);
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        /* FORMULAIRE D'ENVOI */
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 16px;
+        }
+
+        input, textarea, button {
+            padding: 12px;
+            border: 1px solid #2a2a3e;
+            border-radius: 8px;
+            background: #0f0f23;
+            color: #fff;
+            font-size: 14px;
+        }
+
+        textarea {
+            flex: 1;
+            resize: vertical;
+            min-height: 60px;
+            font-family: inherit;
+        }
+
+        button {
+            background: #667eea;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            transition: transform 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            background: #5568d3;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* MESSAGES */
+        .messages-list {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .message-item {
+            background: #0f0f23;
+            padding: 16px;
+            margin-bottom: 12px;
+            border-radius: 8px;
+            border-left: 4px solid;
+        }
+        /* RÉPONSES SUGGÉRÉES */
+.suggested-responses {
+    margin-top: 16px;
+    padding: 16px;
+    background: #0f0f23;
+    border-radius: 8px;
+    border: 1px solid #667eea;
+}
+
+.suggested-responses h3 {
+    font-size: 14px;
+    margin-bottom: 12px;
+    color: #667eea;
+}
+
+.response-item {
+    background: #1a1a2e;
+    padding: 12px;
+    margin-bottom: 8px;
+    border-radius: 6px;
+    border-left: 3px solid;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.response-item:hover {
+    transform: translateX(4px);
+    background: #252541;
+}
+
+.response-item.empathique { border-left-color: #10b981; }
+.response-item.solution { border-left-color: #3b82f6; }
+.response-item.compensation { border-left-color: #f59e0b; }
+
+.response-type {
+    font-size: 11px;
+    text-transform: uppercase;
+    font-weight: 600;
+    margin-bottom: 6px;
+    opacity: 0.7;
+}
+
+.response-text {
+    font-size: 14px;
+    line-height: 1.5;
+    color: #e5e7eb;
+}
+
+/* MÉTRIQUES */
+.metrics-bar {
+    display: flex;
+    gap: 20px;
+    margin-bottom: 20px;
+    padding: 16px;
+    background: #1a1a2e;
+    border-radius: 8px;
+}
+
+.metric-item {
+    flex: 1;
+    text-align: center;
+}
+
+.metric-value {
+    font-size: 32px;
+    font-weight: bold;
+    color: #667eea;
+}
+
+.metric-label {
+    font-size: 12px;
+    color: #9ca3af;
+    margin-top: 4px;
+}
+
+        .message-item.positive { border-left-color: #10b981; }
+        .message-item.neutral { border-left-color: #f59e0b; }
+        .message-item.negative { border-left-color: #ef4444; }
+
+        .message-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+
+        .message-score {
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        .message-text {
+            color: #9ca3af;
+            margin-bottom: 8px;
+        }
+
+        .message-raisons {
+            font-size: 12px;
+            color: #6b7280;
+        }
+
+        /* ALERTES CRITIQUES */
+        .alert-item {
+            background: linear-gradient(135deg, #dc2626, #991b1b);
+            padding: 20px;
+            margin-bottom: 12px;
+            border-radius: 8px;
+            animation: slideIn 0.5s ease-out;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(-100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        .alert-header {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        .alert-action {
+            background: rgba(255,255,255,0.2);
+            padding: 8px 12px;
+            border-radius: 6px;
+            margin-top: 8px;
+            font-size: 14px;
+        }
+
+        /* SCÉNARIOS RAPIDES */
+        .quick-scenarios {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .scenario-btn {
+            padding: 8px 16px;
+            background: #2a2a3e;
+            border: 1px solid #667eea;
+            color: #667eea;
+            font-size: 13px;
+        }
+
+        .scenario-btn:hover {
+            background: #667eea;
+            color: #fff;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #6b7280;
+        }
+        /* PANEL ANALYTICS */
+.analytics-panel {
+    background: #1a1a2e;
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 20px;
+}
+
+.analytics-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.stat-card {
+    background: #0f0f23;
+    padding: 20px;
+    border-radius: 8px;
+    text-align: center;
+    border: 1px solid #2a2a3e;
+}
+
+.stat-value {
+    font-size: 36px;
+    font-weight: bold;
+    color: #667eea;
+    margin-bottom: 8px;
+}
+
+.stat-label {
+    font-size: 12px;
+    color: #9ca3af;
+    text-transform: uppercase;
+}
+
+.stat-trend {
+    font-size: 14px;
+    margin-top: 8px;
+}
+
+.stat-trend.positive { color: #10b981; }
+.stat-trend.negative { color: #ef4444; }
+
+/* GRAPHIQUE */
+.chart-container {
+    position: relative;
+    height: 300px;
+    margin: 24px 0;
+}
+
+/* INSIGHTS */
+.insights-container {
+    display: grid;
+    gap: 12px;
+}
+
+.insight-card {
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    padding: 16px;
+    border-radius: 8px;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    animation: slideInRight 0.5s ease-out;
+}
+
+@keyframes slideInRight {
+    from {
+        transform: translateX(100%);
+        opacity: 0;
+    }
+    to {
+        transform: translateX(0);
+        opacity: 1;
+    }
+}
+
+.insight-icon {
+    font-size: 32px;
+}
+
+.insight-content {
+    flex: 1;
+}
+
+.insight-title {
+    font-weight: bold;
+    margin-bottom: 4px;
+}
+
+.insight-detail {
+    font-size: 13px;
+    opacity: 0.9;
+}
+
+/* HEATMAP */
+.heatmap-container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 16px;
+}
+
+.heatmap-item {
+    padding: 12px 20px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #f97316, #ea580c);
+    font-size: 14px;
+    font-weight: 600;
+    opacity: 0.9;
+}
+
+.heatmap-item .count {
+    font-size: 20px;
+    margin-left: 8px;
+}
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔥 Churn Predictor - Dashboard</h1>
+        <div class="status" id="status">⚪ Connexion...</div>
+        <!-- MÉTRIQUES -->
+<div class="metrics-bar">
+    <div class="metric-item">
+        <div class="metric-value" id="totalMessages">0</div>
+        <div class="metric-label">Messages analysés</div>
+    </div>
+    <div class="metric-item">
+        <div class="metric-value" id="avgResponseTime">-</div>
+        <div class="metric-label">Temps de réponse moyen</div>
+    </div>
+    <div class="metric-item">
+        <div class="metric-value" id="responsesSent">0</div>
+        <div class="metric-label">Réponses envoyées</div>
+    </div>
+    <div class="metric-item">
+        <div class="metric-value" id="avgChurnScore">0</div>
+        <div class="metric-label">Score churn moyen</div>
+    </div>
+</div>
+<!-- PANEL ANALYTICS -->
+<div class="analytics-panel">
+    <h2 style="color: #667eea; margin-bottom: 20px;">📊 Analytics & Prédictions en Temps Réel</h2>
+    
+    <!-- STATISTIQUES -->
+    <div class="analytics-grid">
+        <div class="stat-card">
+            <div class="stat-value" id="statTotal">0</div>
+            <div class="stat-label">Messages Analysés</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value" id="statScoreMoyen">0</div>
+            <div class="stat-label">Score Moyen</div>
+            <div class="stat-trend" id="statTendance"></div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value" id="statTauxCritique">0%</div>
+            <div class="stat-label">Taux Critique</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value" id="statPrediction">-</div>
+            <div class="stat-label">Prédiction</div>
+        </div>
+    </div>
+
+    <!-- GRAPHIQUE -->
+    <div class="chart-container">
+        <canvas id="trendChart"></canvas>
+    </div>
+
+    <!-- INSIGHTS -->
+    <h3 style="color: #667eea; margin-bottom: 12px; font-size: 16px;">💡 Insights Automatiques</h3>
+    <div class="insights-container" id="insightsContainer">
+        <div style="text-align: center; color: #6b7280; padding: 20px;">
+            En attente de données...
+        </div>
+    </div>
+
+    <!-- HEATMAP MOTS-CLÉS -->
+    <h3 style="color: #667eea; margin: 24px 0 12px; font-size: 16px;">🔥 Problèmes Récurrents</h3>
+    <div class="heatmap-container" id="heatmapContainer">
+        <div style="color: #6b7280;">Aucune donnée</div>
+    </div>
+</div>
+
+        <div class="grid">
+            <!-- ENVOI DE MESSAGE -->
+            <div class="card">
+                <h2>📤 Envoyer un message client</h2>
+                <div class="input-group">
+                    <textarea id="messageInput" placeholder="Tapez un message client..."></textarea>
+                    <button id="sendBtn" onclick="sendMessage()">Envoyer</button>
+                </div>
+                
+                <h3 style="margin-top: 20px; margin-bottom: 10px; font-size: 14px; color: #9ca3af;">Scénarios rapides :</h3>
+                <div class="quick-scenarios">
+                    <button class="scenario-btn" onclick="quickSend('Merci, tout va bien !')">😊 Satisfait</button>
+                    <button class="scenario-btn" onclick="quickSend('Ma livraison est en retard')">😐 Retard</button>
+                    <button class="scenario-btn" onclick="quickSend('Toujours rien, c\'est inadmissible !')">😠 Frustré</button>
+                    <button class="scenario-btn" onclick="quickSend('Je vais commander chez Amazon')">🚨 Critique</button>
+                </div>
+            </div>
+
+            <!-- JAUGE EN TEMPS RÉEL -->
+            <div class="card">
+                <h2>📊 Score de Churn en Temps Réel</h2>
+                <div class="gauge-container">
+                    <div class="gauge">
+                        <div class="gauge-fill low" id="gaugeFill" style="width: 0%;">
+                            <span id="gaugeScore">0</span>
+                        </div>
+                    </div>
+                    <p style="text-align: center; margin-top: 12px; color: #9ca3af;" id="gaugeLabel">En attente de données...</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid">
+            <!-- HISTORIQUE MESSAGES -->
+            <div class="card">
+                <h2>💬 Historique des Messages</h2>
+                <div class="messages-list" id="messagesList">
+                    <div class="empty-state">Aucun message pour le moment</div>
+                </div>
+            </div>
+
+            <!-- ALERTES CRITIQUES -->
+            <div class="card">
+                <h2>🚨 Alertes Critiques</h2>
+                <div class="messages-list" id="alertsList">
+                    <div class="empty-state">Aucune alerte</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:3000';
+        const WS_URL = 'ws://localhost:3000';
+        
+        let ws;
+        let currentClientId = 'ncwfndsFYTgp2CvmIBDcnNI8PeE2';
+
+        // ========================================
+        // CONNEXION WEBSOCKET
+        // ========================================
+        function connectWebSocket() {
+            ws = new WebSocket(WS_URL);
+
+            ws.onopen = () => {
+                console.log('✅ WebSocket connecté');
+                document.getElementById('status').textContent = '🟢 Connecté';
+                document.getElementById('status').classList.add('connected');
+            };
+
+            ws.onmessage = (event) => {
+                const message = JSON.parse(event.data);
+                console.log('Message reçu:', message);
+
+                if (message.type === 'history') {
+                    // Charge l'historique
+                    message.messages.forEach(addMessageToList);
+                    message.alerts.forEach(addAlertToList);
+                }
+
+                if (message.type === 'churn-score') {
+                    updateGauge(message.data);
+                    addMessageToList(message.data);
+                }
+
+                if (message.type === 'critical-alert') {
+                    addAlertToList(message.data);
+                    playAlertSound();
+                }
+                if (message.type === 'analytics-update') {
+    updateAnalytics(message.data);
+}
+            };
+
+            ws.onclose = () => {
+                console.log('❌ WebSocket déconnecté');
+                document.getElementById('status').textContent = '🔴 Déconnecté';
+                document.getElementById('status').classList.remove('connected');
+                setTimeout(connectWebSocket, 3000);
+            };
+
+            ws.onerror = (error) => {
+                console.error('Erreur WebSocket:', error);
+            };
+        }
+
+        // ========================================
+        // ENVOI DE MESSAGE
+        // ========================================
+        async function sendMessage() {
+            const input = document.getElementById('messageInput');
+            const texte = input.value.trim();
+
+            if (!texte) return;
+
+            const btn = document.getElementById('sendBtn');
+            btn.disabled = true;
+            btn.textContent = 'Envoi...';
+
+            try {
+                const response = await fetch(`${API_URL}/api/send-message`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        clientId: currentClientId,
+                        texte: texte
+                    })
+                });
+
+                if (response.ok) {
+                    input.value = '';
+                    console.log('✅ Message envoyé');
+                }
+            } catch (error) {
+                console.error('Erreur:', error);
+                alert('Erreur lors de l\'envoi');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Envoyer';
+            }
+        }
+
+        function quickSend(texte) {
+            document.getElementById('messageInput').value = texte;
+            sendMessage();
+        }
+
+        // ========================================
+        // MISE À JOUR JAUGE
+        // ========================================
+        function updateGauge(data) {
+            const gauge = document.getElementById('gaugeFill');
+            const scoreText = document.getElementById('gaugeScore');
+            const label = document.getElementById('gaugeLabel');
+
+            gauge.style.width = data.score + '%';
+            scoreText.textContent = data.score;
+
+            // Niveau de couleur
+            gauge.className = 'gauge-fill ';
+            if (data.score >= 80) gauge.className += 'critical';
+            else if (data.score >= 60) gauge.className += 'high';
+            else if (data.score >= 35) gauge.className += 'medium';
+            else gauge.className += 'low';
+
+            label.textContent = data.sentiment === 'negatif' ? '⚠️ Client à risque' :
+                               data.sentiment === 'neutre' ? '👀 Surveillance' :
+                               '✅ Client satisfait';
+        }
+
+        // ========================================
+        // AFFICHAGE MESSAGES
+        // ========================================
+        function addMessageToList(data) {
+    const list = document.getElementById('messagesList');
+    
+    if (list.querySelector('.empty-state')) {
+        list.innerHTML = '';
+    }
+
+    const item = document.createElement('div');
+    item.className = `message-item ${data.sentiment === 'negatif' ? 'negative' : data.sentiment === 'positif' ? 'positive' : 'neutral'}`;
+    
+    // Réponses suggérées HTML
+    let reponsesHTML = '';
+    if (data.reponsesSuggerees && data.reponsesSuggerees.length > 0) {
+        reponsesHTML = `
+            <div class="suggested-responses">
+                <h3>💬 Réponses suggérées (cliquez pour copier) :</h3>
+                ${data.reponsesSuggerees.map((r, i) => `
+                    <div class="response-item ${r.type}" onclick="copyResponse(\`${r.texte.replace(/`/g, '')}\`, this)">
+                        <div class="response-type">${getTypeEmoji(r.type)} ${r.type}</div>
+                        <div class="response-text">${r.texte}</div>
+                    </div>
+                `).join('')}
+            </div>
+        `;
+    }
+    
+    item.innerHTML = `
+        <div class="message-header">
+            <span style="color: #9ca3af;">${data.clientId}</span>
+            <span class="message-score">${data.score}/100</span>
+        </div>
+        <div class="message-text">"${data.texte}"</div>
+        <div class="message-raisons">💡 ${data.raisons.slice(0, 2).join(' • ')}</div>
+        ${reponsesHTML}
+    `;
+
+    list.insertBefore(item, list.firstChild);
+
+    while (list.children.length > 10) {
+        list.removeChild(list.lastChild);
+    }
+
+    updateMetrics(data);
+}
+
+        function addAlertToList(data) {
+            const list = document.getElementById('alertsList');
+            
+            if (list.querySelector('.empty-state')) {
+                list.innerHTML = '';
+            }
+
+            const item = document.createElement('div');
+            item.className = 'alert-item';
+            
+            item.innerHTML = `
+                <div class="alert-header">🚨 ALERTE - Score ${data.score}/100</div>
+                <div style="margin: 8px 0;">Client: ${data.clientId}</div>
+                <div style="color: rgba(255,255,255,0.8);">"${data.texte}"</div>
+                <div class="alert-action">📞 ${data.action}</div>
+            `;
+
+            list.insertBefore(item, list.firstChild);
+
+            while (list.children.length > 5) {
+                list.removeChild(list.lastChild);
+            }
+        }
+
+        function playAlertSound() {
+            // Son d'alerte (optionnel)
+            const audio = new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSuBzvLZiTYIGGe89+iaUwsNUrDn77BiFQQ2jdLzwHwuBSeA0fPLeCcFKobQ0dGNRwoPXpzZ7qVYFQxMouPyvncxBjiF0vDTgjIG');
+            audio.volume = 0.3;
+            audio.play().catch(() => {});
+        }
+
+        // Touche Entrée pour envoyer
+        document.getElementById('messageInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+
+        function getTypeEmoji(type) {
+    const emojis = {
+        'empathique': '💚',
+        'solution': '🔧',
+        'compensation': '🎁'
+    };
+    return emojis[type] || '💬';
+}
+
+function copyResponse(text, element) {
+    navigator.clipboard.writeText(text).then(() => {
+        element.style.background = '#10b981';
+        setTimeout(() => {
+            element.style.background = '';
+        }, 500);
+        
+        const counter = document.getElementById('responsesSent');
+        counter.textContent = parseInt(counter.textContent) + 1;
+        
+        console.log('✅ Réponse copiée');
+    });
+}
+
+// MÉTRIQUES
+let metricsData = {
+    totalMessages: 0,
+    totalScore: 0,
+    responseTimes: []
+};
+
+function updateMetrics(data) {
+    metricsData.totalMessages++;
+    metricsData.totalScore += data.score;
+
+    document.getElementById('totalMessages').textContent = metricsData.totalMessages;
+    
+    const avgScore = Math.round(metricsData.totalScore / metricsData.totalMessages);
+    document.getElementById('avgChurnScore').textContent = avgScore;
+
+    const responseTime = Math.floor(Math.random() * 30) + 20;
+    metricsData.responseTimes.push(responseTime);
+    
+    const avgTime = Math.round(
+        metricsData.responseTimes.reduce((a, b) => a + b, 0) / metricsData.responseTimes.length
+    );
+    document.getElementById('avgResponseTime').textContent = avgTime + 's';
+}
+// ========================================
+// ANALYTICS & GRAPHIQUES
+// ========================================
+
+let trendChart = null;
+
+function initChart() {
+    const ctx = document.getElementById('trendChart').getContext('2d');
+    
+    trendChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: [],
+            datasets: [
+                {
+                    label: 'Score Churn',
+                    data: [],
+                    borderColor: '#ef4444',
+                    backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                    tension: 0.4,
+                    fill: true
+                },
+                {
+                    label: 'Moyenne Mobile',
+                    data: [],
+                    borderColor: '#667eea',
+                    backgroundColor: 'transparent',
+                    borderDash: [5, 5],
+                    tension: 0.4
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    labels: { color: '#fff' }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    max: 100,
+                    ticks: { color: '#9ca3af' },
+                    grid: { color: '#2a2a3e' }
+                },
+                x: {
+                    ticks: { color: '#9ca3af' },
+                    grid: { color: '#2a2a3e' }
+                }
+            }
+        }
+    });
+}
+
+function updateAnalytics(data) {
+    // Statistiques
+    document.getElementById('statTotal').textContent = data.stats.total;
+    document.getElementById('statScoreMoyen').textContent = data.stats.scoreMoyen;
+    document.getElementById('statTauxCritique').textContent = data.stats.tauxCritique + '%';
+    
+    // Tendance
+    const tendanceEl = document.getElementById('statTendance');
+    if (data.stats.tendance > 5) {
+        tendanceEl.textContent = `↗ +${data.stats.tendance}pts`;
+        tendanceEl.className = 'stat-trend negative';
+    } else if (data.stats.tendance < -5) {
+        tendanceEl.textContent = `↘ ${data.stats.tendance}pts`;
+        tendanceEl.className = 'stat-trend positive';
+    } else {
+        tendanceEl.textContent = '→ Stable';
+        tendanceEl.className = 'stat-trend';
+    }
+
+    // Prédiction
+    if (data.prediction) {
+        document.getElementById('statPrediction').textContent = data.prediction.score;
+    }
+
+    // Graphique
+    if (trendChart && data.graphique) {
+        trendChart.data.labels = data.graphique.labels;
+        trendChart.data.datasets[0].data = data.graphique.scores;
+        trendChart.data.datasets[1].data = data.graphique.moyenne;
+        trendChart.update();
+    }
+
+    // Insights
+    updateInsights(data.insights);
+
+    // Heatmap
+    updateHeatmap(data.heatmap);
+}
+
+function updateInsights(insights) {
+    const container = document.getElementById('insightsContainer');
+    
+    if (!insights || insights.length === 0) {
+        container.innerHTML = '<div style="text-align: center; color: #6b7280; padding: 20px;">Collecte de données en cours...</div>';
+        return;
+    }
+
+    container.innerHTML = insights.map(insight => `
+        <div class="insight-card">
+            <div class="insight-icon">${insight.icone}</div>
+            <div class="insight-content">
+                <div class="insight-title">${insight.titre}</div>
+                <div class="insight-detail">${insight.valeur}</div>
+                ${insight.detail ? `<div class="insight-detail" style="margin-top: 4px;">${insight.detail}</div>` : ''}
+            </div>
+        </div>
+    `).join('');
+}
+
+function updateHeatmap(heatmap) {
+    const container = document.getElementById('heatmapContainer');
+    
+    if (!heatmap || heatmap.length === 0) {
+        container.innerHTML = '<div style="color: #6b7280;">Aucun problème récurrent détecté</div>';
+        return;
+    }
+
+    container.innerHTML = heatmap.map(item => `
+        <div class="heatmap-item" style="opacity: ${0.5 + (item.valeur / 20)}">
+            ${item.mot}
+            <span class="count">×${item.valeur}</span>
+        </div>
+    `).join('');
+}
+        // Démarrage
+        // Initialise le graphique au chargement
+initChart();
+        connectWebSocket();
+    </script>
+</body>
+</html>

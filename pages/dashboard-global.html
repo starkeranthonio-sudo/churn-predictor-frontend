@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Global - Churn Predictor</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: #0f0f23;
+            color: #fff;
+        }
+
+        /* SIDEBAR */
+        .sidebar {
+            position: fixed;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 260px;
+            background: #1a1a2e;
+            padding: 24px;
+            border-right: 1px solid #2a2a3e;
+        }
+
+        .logo {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 40px;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            margin-bottom: 8px;
+            border-radius: 8px;
+            color: #9ca3af;
+            text-decoration: none;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+
+        .nav-item:hover {
+            background: #2a2a3e;
+            color: #fff;
+        }
+
+        .nav-item.active {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: #fff;
+        }
+
+        .nav-icon {
+            font-size: 20px;
+        }
+
+        .user-section {
+            position: absolute;
+            bottom: 24px;
+            left: 24px;
+            right: 24px;
+            padding: 16px;
+            background: #0f0f23;
+            border-radius: 8px;
+        }
+
+        .user-name {
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .user-email {
+            font-size: 12px;
+            color: #6b7280;
+        }
+
+        .btn-logout {
+            margin-top: 12px;
+            width: 100%;
+            padding: 8px;
+            background: #ef4444;
+            border: none;
+            border-radius: 6px;
+            color: white;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        /* MAIN CONTENT */
+        .main-content {
+            margin-left: 260px;
+            padding: 32px;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 32px;
+        }
+
+        .header h1 {
+            font-size: 32px;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 6px 12px;
+            background: #ef4444;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-left: 12px;
+        }
+
+        /* STATS CARDS */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+            margin-bottom: 32px;
+        }
+
+        .stat-card {
+            background: #1a1a2e;
+            padding: 24px;
+            border-radius: 12px;
+            border: 1px solid #2a2a3e;
+        }
+
+        .stat-label {
+            font-size: 13px;
+            color: #9ca3af;
+            text-transform: uppercase;
+            margin-bottom: 8px;
+        }
+
+        .stat-value {
+            font-size: 36px;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 8px;
+        }
+
+        .stat-trend {
+            font-size: 14px;
+        }
+
+        .trend-up { color: #ef4444; }
+        .trend-down { color: #10b981; }
+
+        /* ALERTES */
+        .alerts-section {
+            background: linear-gradient(135deg, #dc2626, #991b1b);
+            padding: 24px;
+            border-radius: 12px;
+            margin-bottom: 32px;
+        }
+
+        .alert-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .alert-title {
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        .btn-view-all {
+            padding: 8px 16px;
+            background: rgba(255,255,255,0.2);
+            border: none;
+            border-radius: 6px;
+            color: white;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .alert-list {
+            display: grid;
+            gap: 12px;
+        }
+
+        .alert-item {
+            background: rgba(0,0,0,0.2);
+            padding: 16px;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .alert-info {
+            flex: 1;
+        }
+
+        .alert-client {
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .alert-message {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .alert-score {
+            font-size: 32px;
+            font-weight: bold;
+        }
+
+        /* GRAPHIQUES */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 20px;
+            margin-bottom: 32px;
+        }
+
+        .chart-card {
+            background: #1a1a2e;
+            padding: 24px;
+            border-radius: 12px;
+            border: 1px solid #2a2a3e;
+        }
+
+        .chart-title {
+            font-size: 18px;
+            margin-bottom: 20px;
+            color: #667eea;
+        }
+
+        .chart-container {
+            height: 300px;
+            position: relative;
+        }
+
+        /* CLIENTS TABLE */
+        .clients-section {
+            background: #1a1a2e;
+            padding: 24px;
+            border-radius: 12px;
+            border: 1px solid #2a2a3e;
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .btn-add {
+            padding: 10px 20px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border: none;
+            border-radius: 8px;
+            color: white;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .clients-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .clients-table th {
+            text-align: left;
+            padding: 12px;
+            color: #9ca3af;
+            font-size: 13px;
+            text-transform: uppercase;
+            border-bottom: 1px solid #2a2a3e;
+        }
+
+        .clients-table td {
+            padding: 16px 12px;
+            border-bottom: 1px solid #2a2a3e;
+        }
+
+        .client-name {
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .status-badge {
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .status-good { background: #10b981; color: white; }
+        .status-warning { background: #f59e0b; color: white; }
+        .status-critical { background: #ef4444; color: white; }
+
+        .btn-view {
+            padding: 6px 16px;
+            background: #2a2a3e;
+            border: none;
+            border-radius: 6px;
+            color: white;
+            cursor: pointer;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #6b7280;
+        }
+    </style>
+</head>
+<body>
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+        <div class="logo">🔥 Churn Predictor</div>
+        
+        <nav>
+            <a href="dashboard-global.html" class="nav-item active">
+                <span class="nav-icon">📊</span>
+                <span>Dashboard Global</span>
+            </a>
+            <a href="clients-list.html" class="nav-item">
+                <span class="nav-icon">👥</span>
+                <span>Clients</span>
+            </a>
+            <a href="messages.html" class="nav-item">
+                <span class="nav-icon">💬</span>
+                <span>Messages</span>
+            </a>
+            <a href="critical-alerts.html" class="nav-item">
+                <span class="nav-icon">🚨</span>
+                <span>Alertes Critiques</span>
+                <span class="badge" id="alerts-badge" style="margin-left: auto; display: none;">0</span>
+            </a>
+            <a href="settings.html" class="nav-item">
+                <span class="nav-icon">⚙️</span>
+                <span>Paramètres</span>
+            </a>
+        </nav>
+
+        <div class="user-section">
+            <div class="user-name" id="user-name">Chargement...</div>
+            <div class="user-email" id="user-email"></div>
+            <button class="btn-logout" onclick="handleLogout()">Déconnexion</button>
+        </div>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <div class="main-content">
+        <div class="header">
+            <div>
+                <h1>Vue Globale Entreprise</h1>
+            </div>
+        </div>
+
+        <!-- STATS GLOBALES -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-label">Total Messages</div>
+                <div class="stat-value" id="stat-total">0</div>
+                <div class="stat-trend">Tous clients confondus</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Score Moyen Global</div>
+                <div class="stat-value" id="stat-score">0</div>
+                <div class="stat-trend" id="stat-trend"></div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Clients Actifs</div>
+                <div class="stat-value" id="stat-clients">0</div>
+                <div class="stat-trend">Entreprises surveillées</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Taux Critique</div>
+                <div class="stat-value" id="stat-critical">0%</div>
+                <div class="stat-trend" id="stat-critical-trend"></div>
+            </div>
+        </div>
+
+        <!-- ALERTES CRITIQUES -->
+        <div class="alerts-section" id="alerts-section" style="display: none;">
+            <div class="alert-header">
+                <div class="alert-title">🚨 Alertes Critiques</div>
+                <button class="btn-view-all" onclick="window.location.href='critical-alerts.html'">
+                    Voir tout
+                </button>
+            </div>
+            <div class="alert-list" id="alert-list"></div>
+        </div>
+
+        <!-- GRAPHIQUES -->
+        <div class="charts-grid">
+            <div class="chart-card">
+                <div class="chart-title">📈 Évolution Globale des Scores</div>
+                <div class="chart-container">
+                    <canvas id="globalChart"></canvas>
+                </div>
+            </div>
+            <div class="chart-card">
+                <div class="chart-title">🎯 Répartition par Niveau</div>
+                <div class="chart-container">
+                    <canvas id="distributionChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- LISTE CLIENTS -->
+        <div class="clients-section">
+            <div class="section-header">
+                <h2 class="chart-title">👥 Clients par Niveau de Risque</h2>
+                <button class="btn-add" onclick="window.location.href='clients-list.html'">
+                    + Ajouter Client
+                </button>
+            </div>
+            <div id="clients-container">
+                <div class="loading">Chargement des clients...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    
+    <!-- Configuration Firebase -->
+    <script src="../assets/js/firebase-init.js"></script>
+
+    <script>
+        // ========================================
+        // PROTECTION DE LA PAGE
+        // ========================================
+        firebaseAuth.onAuthStateChanged((user) => {
+            if (!user) {
+                window.location.href = 'login.html';
+                return;
+            }
+            
+            // Charger les infos utilisateur
+            document.getElementById('user-name').textContent = user.displayName || 'Utilisateur';
+            document.getElementById('user-email').textContent = user.email;
+            
+            // Charger les données
+            loadDashboardData();
+        });
+
+        // ========================================
+        // DÉCONNEXION
+        // ========================================
+        async function handleLogout() {
+            if (confirm('Voulez-vous vraiment vous déconnecter ?')) {
+                await firebaseAuth.signOut();
+                window.location.href = 'login.html';
+            }
+        }
+
+        // ========================================
+        // CHARGEMENT DES DONNÉES
+        // ========================================
+        let globalChart = null;
+        let distributionChart = null;
+
+        async function loadDashboardData() {
+            try {
+                // Charger tous les messages de tous les clients
+                const messagesSnapshot = await firebaseDB.collection('messages')
+                    .orderBy('timestamp', 'desc')
+                    .limit(100)
+                    .get();
+
+                const messages = [];
+                messagesSnapshot.forEach(doc => {
+                    messages.push({ id: doc.id, ...doc.data() });
+                });
+
+                // Charger les clients
+                const clientsSnapshot = await firebaseDB.collection('clients').get();
+                const clients = [];
+                clientsSnapshot.forEach(doc => {
+                    clients.push({ id: doc.id, ...doc.data() });
+                });
+
+                // Calculer les stats globales
+                updateGlobalStats(messages, clients);
+
+                // Afficher les alertes critiques
+                updateCriticalAlerts(messages);
+
+                // Mettre à jour les graphiques
+                updateCharts(messages);
+
+                // Afficher les clients
+                displayClients(clients, messages);
+
+            } catch (error) {
+                console.error('Erreur chargement:', error);
+            }
+        }
+
+        // ========================================
+        // STATS GLOBALES
+        // ========================================
+        function updateGlobalStats(messages, clients) {
+            const totalMessages = messages.length;
+            const scores = messages.map(m => m.score || 0);
+            const avgScore = scores.length > 0 
+                ? Math.round(scores.reduce((a, b) => a + b) / scores.length)
+                : 0;
+            
+            const criticalCount = messages.filter(m => m.score >= 80).length;
+            const criticalRate = totalMessages > 0 
+                ? Math.round((criticalCount / totalMessages) * 100)
+                : 0;
+
+            document.getElementById('stat-total').textContent = totalMessages;
+            document.getElementById('stat-score').textContent = avgScore;
+            document.getElementById('stat-clients').textContent = clients.length;
+            document.getElementById('stat-critical').textContent = criticalRate + '%';
+
+            // Tendance
+            const trendEl = document.getElementById('stat-trend');
+            if (avgScore > 60) {
+                trendEl.textContent = '↗ Attention requise';
+                trendEl.className = 'stat-trend trend-up';
+            } else if (avgScore > 40) {
+                trendEl.textContent = '→ Situation normale';
+                trendEl.className = 'stat-trend';
+            } else {
+                trendEl.textContent = '↘ Bonne satisfaction';
+                trendEl.className = 'stat-trend trend-down';
+            }
+
+            const criticalTrendEl = document.getElementById('stat-critical-trend');
+            if (criticalRate > 15) {
+                criticalTrendEl.textContent = '🚨 Taux élevé';
+                criticalTrendEl.className = 'stat-trend trend-up';
+            } else {
+                criticalTrendEl.textContent = '✅ Sous contrôle';
+                criticalTrendEl.className = 'stat-trend trend-down';
+            }
+        }
+
+        // ========================================
+        // ALERTES CRITIQUES
+        // ========================================
+        function updateCriticalAlerts(messages) {
+            const criticalMessages = messages
+                .filter(m => m.score >= 80)
+                .slice(0, 3);
+
+            if (criticalMessages.length === 0) {
+                document.getElementById('alerts-section').style.display = 'none';
+                return;
+            }
+
+            document.getElementById('alerts-section').style.display = 'block';
+            document.getElementById('alerts-badge').style.display = 'block';
+            document.getElementById('alerts-badge').textContent = criticalMessages.length;
+
+            const alertList = document.getElementById('alert-list');
+            alertList.innerHTML = criticalMessages.map(msg => `
+                <div class="alert-item">
+                    <div class="alert-info">
+                        <div class="alert-client">${msg.clientId || 'Client inconnu'}</div>
+                        <div class="alert-message">"${msg.texte.substring(0, 60)}..."</div>
+                    </div>
+                    <div class="alert-score">${msg.score}</div>
+                </div>
+            `).join('');
+        }
+
+        // ========================================
+        // GRAPHIQUES
+        // ========================================
+        function updateCharts(messages) {
+            // Graphique évolution
+            const last30 = messages.slice(0, 30).reverse();
+            const ctx1 = document.getElementById('globalChart').getContext('2d');
+            
+            if (globalChart) globalChart.destroy();
+            
+            globalChart = new Chart(ctx1, {
+                type: 'line',
+                data: {
+                    labels: last30.map((_, i) => `M${i + 1}`),
+                    datasets: [{
+                        label: 'Score Churn',
+                        data: last30.map(m => m.score),
+                        borderColor: '#ef4444',
+                        backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { labels: { color: '#fff' } } },
+                    scales: {
+                        y: { 
+                            beginAtZero: true, 
+                            max: 100,
+                            ticks: { color: '#9ca3af' },
+                            grid: { color: '#2a2a3e' }
+                        },
+                        x: { 
+                            ticks: { color: '#9ca3af' },
+                            grid: { color: '#2a2a3e' }
+                        }
+                    }
+                }
+            });
+
+            // Graphique distribution
+            const low = messages.filter(m => m.score < 35).length;
+            const medium = messages.filter(m => m.score >= 35 && m.score < 60).length;
+            const high = messages.filter(m => m.score >= 60 && m.score < 80).length;
+            const critical = messages.filter(m => m.score >= 80).length;
+
+            const ctx2 = document.getElementById('distributionChart').getContext('2d');
+            
+            if (distributionChart) distributionChart.destroy();
+            
+            distributionChart = new Chart(ctx2, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Satisfaits', 'Neutres', 'Mécontents', 'Critiques'],
+                    datasets: [{
+                        data: [low, medium, high, critical],
+                        backgroundColor: ['#10b981', '#f59e0b', '#f97316', '#ef4444']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { labels: { color: '#fff' } } }
+                }
+            });
+        }
+
+        // ========================================
+        // AFFICHAGE CLIENTS
+        // ========================================
+        function displayClients(clients, messages) {
+            const container = document.getElementById('clients-container');
+            
+            if (clients.length === 0) {
+                container.innerHTML = `
+                    <div class="loading">
+                        Aucun client enregistré. 
+                        <button class="btn-add" onclick="window.location.href='clients-list.html'" style="margin-top: 16px;">
+                            + Ajouter votre premier client
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+
+            // Calculer stats par client
+            const clientsWithStats = clients.map(client => {
+                const clientMessages = messages.filter(m => m.clientId === client.id);
+                const avgScore = clientMessages.length > 0
+                    ? Math.round(clientMessages.reduce((sum, m) => sum + m.score, 0) / clientMessages.length)
+                    : 0;
+                
+                let status = 'good';
+                if (avgScore >= 80) status = 'critical';
+                else if (avgScore >= 60) status = 'warning';
+
+                return { ...client, avgScore, messageCount: clientMessages.length, status };
+            });
+
+            // Trier par score décroissant
+            clientsWithStats.sort((a, b) => b.avgScore - a.avgScore);
+
+            container.innerHTML = `
+                <table class="clients-table">
+                    <thead>
+                        <tr>
+                            <th>Client</th>
+                            <th>Messages</th>
+                            <th>Score Moyen</th>
+                            <th>Statut</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${clientsWithStats.map(client => `
+                            <tr>
+                                <td>
+                                    <div class="client-name">
+                                        <span>${client.name || client.id}</span>
+                                    </div>
+                                </td>
+                                <td>${client.messageCount}</td>
+                                <td><strong>${client.avgScore}/100</strong></td>
+                                <td>
+                                    <span class="status-badge status-${client.status}">
+                                        ${client.status === 'critical' ? 'Critique' : 
+                                          client.status === 'warning' ? 'Attention' : 'Bon'}
+                                    </span>
+                                </td>
+                                <td>
+                                    <button class="btn-view" onclick="window.location.href='client-detail.html?id=${client.id}'">
+                                        Voir détails
+                                    </button>
+                                </td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            `;
+        }
+
+        // Auto-refresh toutes les 30 secondes
+        setInterval(loadDashboardData, 30000);
+    </script>
+</body>
+</html>

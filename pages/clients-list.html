@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestion Clients - Churn Predictor</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: #0f0f23;
+            color: #fff;
+        }
+
+        /* SIDEBAR (même style que dashboard) */
+        .sidebar {
+            position: fixed;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 260px;
+            background: #1a1a2e;
+            padding: 24px;
+            border-right: 1px solid #2a2a3e;
+        }
+
+        .logo {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 40px;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            margin-bottom: 8px;
+            border-radius: 8px;
+            color: #9ca3af;
+            text-decoration: none;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+
+        .nav-item:hover {
+            background: #2a2a3e;
+            color: #fff;
+        }
+
+        .nav-item.active {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: #fff;
+        }
+
+        .user-section {
+            position: absolute;
+            bottom: 24px;
+            left: 24px;
+            right: 24px;
+            padding: 16px;
+            background: #0f0f23;
+            border-radius: 8px;
+        }
+
+        .btn-logout {
+            margin-top: 12px;
+            width: 100%;
+            padding: 8px;
+            background: #ef4444;
+            border: none;
+            border-radius: 6px;
+            color: white;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        /* MAIN CONTENT */
+        .main-content {
+            margin-left: 260px;
+            padding: 32px;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 32px;
+        }
+
+        .btn-add {
+            padding: 12px 24px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border: none;
+            border-radius: 8px;
+            color: white;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 15px;
+        }
+
+        .btn-add:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        /* CLIENTS GRID */
+        .clients-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 20px;
+        }
+
+        .client-card {
+            background: #1a1a2e;
+            padding: 24px;
+            border-radius: 12px;
+            border: 1px solid #2a2a3e;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+
+        .client-card:hover {
+            border-color: #667eea;
+            transform: translateY(-4px);
+        }
+
+        .client-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            margin-bottom: 16px;
+        }
+
+        .client-name {
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 4px;
+        }
+
+        .client-email {
+            font-size: 14px;
+            color: #9ca3af;
+        }
+
+        .client-stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-top: 16px;
+        }
+
+        .stat-item {
+            background: #0f0f23;
+            padding: 12px;
+            border-radius: 8px;
+        }
+
+        .stat-label {
+            font-size: 11px;
+            color: #9ca3af;
+            text-transform: uppercase;
+            margin-bottom: 4px;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .status-badge {
+            padding: 6px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .status-good { background: #10b981; }
+        .status-warning { background: #f59e0b; }
+        .status-critical { background: #ef4444; }
+
+        .btn-delete {
+            padding: 4px 8px;
+            background: #ef4444;
+            border: none;
+            border-radius: 4px;
+            color: white;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        /* MODAL */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.8);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: #1a1a2e;
+            padding: 32px;
+            border-radius: 16px;
+            max-width: 500px;
+            width: 90%;
+        }
+
+        .modal-header {
+            font-size: 24px;
+            margin-bottom: 24px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            font-size: 14px;
+            color: #9ca3af;
+        }
+
+        input, textarea {
+            width: 100%;
+            padding: 12px;
+            background: #0f0f23;
+            border: 1px solid #2a2a3e;
+            border-radius: 8px;
+            color: white;
+            font-size: 15px;
+        }
+
+        input:focus, textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 24px;
+        }
+
+        .btn-cancel {
+            flex: 1;
+            padding: 12px;
+            background: #2a2a3e;
+            border: none;
+            border-radius: 8px;
+            color: white;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .btn-submit {
+            flex: 1;
+            padding: 12px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border: none;
+            border-radius: 8px;
+            color: white;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #6b7280;
+        }
+
+        .empty-icon {
+            font-size: 64px;
+            margin-bottom: 16px;
+        }
+    </style>
+</head>
+<body>
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+        <div class="logo">🔥 Churn Predictor</div>
+        
+        <nav>
+            <a href="dashboard-global.html" class="nav-item">
+                <span>📊</span>
+                <span>Dashboard Global</span>
+            </a>
+            <a href="clients-list.html" class="nav-item active">
+                <span>👥</span>
+                <span>Clients</span>
+            </a>
+            <a href="messages.html" class="nav-item">
+                <span>💬</span>
+                <span>Messages</span>
+            </a>
+            <a href="critical-alerts.html" class="nav-item">
+                <span>🚨</span>
+                <span>Alertes Critiques</span>
+            </a>
+            <a href="settings.html" class="nav-item">
+                <span>⚙️</span>
+                <span>Paramètres</span>
+            </a>
+        </nav>
+
+        <div class="user-section">
+            <div style="font-weight: 600; margin-bottom: 4px;" id="user-name">Chargement...</div>
+            <div style="font-size: 12px; color: #6b7280;" id="user-email"></div>
+            <button class="btn-logout" onclick="handleLogout()">Déconnexion</button>
+        </div>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <div class="main-content">
+        <div class="header">
+            <h1>Gestion des Clients</h1>
+            <button class="btn-add" onclick="openModal()">+ Ajouter un Client</button>
+        </div>
+
+        <div id="clients-container">
+            <div class="empty-state">
+                <div class="empty-icon">👥</div>
+                <p>Chargement des clients...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL AJOUT CLIENT -->
+    <div class="modal" id="add-client-modal">
+        <div class="modal-content">
+            <div class="modal-header">Ajouter un Client</div>
+            <form onsubmit="handleAddClient(event)">
+                <div class="form-group">
+                    <label>Nom de l'entreprise *</label>
+                    <input type="text" id="client-name" required placeholder="Ex: Entreprise X">
+                </div>
+                <div class="form-group">
+                    <label>Email de contact *</label>
+                    <input type="email" id="client-email" required placeholder="contact@entreprise.com">
+                </div>
+                <div class="form-group">
+                    <label>Téléphone</label>
+                    <input type="tel" id="client-phone" placeholder="+33 6 12 34 56 78">
+                </div>
+                <div class="form-group">
+                    <label>Notes</label>
+                    <textarea id="client-notes" rows="3" placeholder="Informations supplémentaires..."></textarea>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn-cancel" onclick="closeModal()">Annuler</button>
+                    <button type="submit" class="btn-submit">Créer le Client</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    
+    <script src="../assets/js/firebase-init.js"></script>
+
+    <script>
+        // ========================================
+        // PROTECTION & INIT
+        // ========================================
+        firebaseAuth.onAuthStateChanged((user) => {
+            if (!user) {
+                window.location.href = 'login.html';
+                return;
+            }
+            
+            document.getElementById('user-name').textContent = user.displayName || 'Utilisateur';
+            document.getElementById('user-email').textContent = user.email;
+            
+            loadClients();
+        });
+
+        async function handleLogout() {
+            if (confirm('Voulez-vous vraiment vous déconnecter ?')) {
+                await firebaseAuth.signOut();
+                window.location.href = 'login.html';
+            }
+        }
+
+        // ========================================
+        // MODAL
+        // ========================================
+        function openModal() {
+            document.getElementById('add-client-modal').classList.add('active');
+        }
+
+        function closeModal() {
+            document.getElementById('add-client-modal').classList.remove('active');
+            document.getElementById('client-name').value = '';
+            document.getElementById('client-email').value = '';
+            document.getElementById('client-phone').value = '';
+            document.getElementById('client-notes').value = '';
+        }
+
+        // ========================================
+        // AJOUT CLIENT
+        // ========================================
+        async function handleAddClient(e) {
+            e.preventDefault();
+
+            const name = document.getElementById('client-name').value;
+            const email = document.getElementById('client-email').value;
+            const phone = document.getElementById('client-phone').value;
+            const notes = document.getElementById('client-notes').value;
+
+            try {
+                await firebaseDB.collection('clients').add({
+                    name,
+                    email,
+                    phone,
+                    notes,
+                    createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+                    createdBy: firebaseAuth.currentUser.uid
+                });
+
+                closeModal();
+                loadClients();
+                alert('✅ Client ajouté avec succès !');
+            } catch (error) {
+                console.error('Erreur:', error);
+                alert('❌ Erreur lors de l\'ajout du client');
+            }
+        }
+
+        // ========================================
+        // CHARGEMENT CLIENTS
+        // ========================================
+        async function loadClients() {
+            const container = document.getElementById('clients-container');
+
+            try {
+                const clientsSnapshot = await firebaseDB.collection('clients')
+                    .orderBy('createdAt', 'desc')
+                    .get();
+
+                const clients = [];
+                clientsSnapshot.forEach(doc => {
+                    clients.push({ id: doc.id, ...doc.data() });
+                });
+
+                // Charger les messages pour calculer les stats
+                const messagesSnapshot = await firebaseDB.collection('messages').get();
+                const messages = [];
+                messagesSnapshot.forEach(doc => {
+                    messages.push({ id: doc.id, ...doc.data() });
+                });
+
+                displayClients(clients, messages);
+
+            } catch (error) {
+                console.error('Erreur chargement:', error);
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">⚠️</div>
+                        <p>Erreur lors du chargement des clients</p>
+                    </div>
+                `;
+            }
+        }
+
+        // ========================================
+        // AFFICHAGE CLIENTS
+        // ========================================
+        function displayClients(clients, messages) {
+            const container = document.getElementById('clients-container');
+
+            if (clients.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">👥</div>
+                        <h3 style="margin-bottom: 8px;">Aucun client enregistré</h3>
+                        <p>Cliquez sur "+ Ajouter un Client" pour commencer</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const clientsWithStats = clients.map(client => {
+                const clientMessages = messages.filter(m => m.clientId === client.id);
+                const avgScore = clientMessages.length > 0
+                    ? Math.round(clientMessages.reduce((sum, m) => sum + m.score, 0) / clientMessages.length)
+                    : 0;
+                
+                let status = 'good';
+                if (avgScore >= 80) status = 'critical';
+                else if (avgScore >= 60) status = 'warning';
+
+                return { 
+                    ...client, 
+                    avgScore, 
+                    messageCount: clientMessages.length,
+                    status 
+                };
+            });
+
+            container.innerHTML = `
+                <div class="clients-grid">
+                    ${clientsWithStats.map(client => `
+                        <div class="client-card" onclick="window.location.href='client-detail.html?id=${client.id}'">
+                            <div class="client-header">
+                                <div>
+                                    <div class="client-name">${client.name}</div>
+                                    <div class="client-email">${client.email}</div>
+                                </div>
+                                <span class="status-badge status-${client.status}">
+                                    ${client.status === 'critical' ? '🔴 Critique' : 
+                                      client.status === 'warning' ? '🟠 Attention' : '🟢 Bon'}
+                                </span>
+                            </div>
+                            <div class="client-stats">
+                                <div class="stat-item">
+                                    <div class="stat-label">Messages</div>
+                                    <div class="stat-value">${client.messageCount}</div>
+                                </div>
+                                <div class="stat-item">
+                                    <div class="stat-label">Score Moyen</div>
+                                    <div class="stat-value">${client.avgScore}</div>
+                                </div>
+                            </div>
+                            <button class="btn-delete" onclick="event.stopPropagation(); deleteClient('${client.id}', '${client.name}')" style="margin-top: 16px;">
+                                🗑️ Supprimer
+                            </button>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        // ========================================
+        // SUPPRESSION CLIENT
+        // ========================================
+        async function deleteClient(clientId, clientName) {
+            if (!confirm(`Voulez-vous vraiment supprimer le client "${clientName}" ?\n\nCette action est irréversible.`)) {
+                return;
+            }
+
+            try {
+                await firebaseDB.collection('clients').doc(clientId).delete();
+                alert('✅ Client supprimé');
+                loadClients();
+            } catch (error) {
+                console.error('Erreur:', error);
+                alert('❌ Erreur lors de la suppression');
+            }
+        }
+    </script>
+</body>
+</html>
